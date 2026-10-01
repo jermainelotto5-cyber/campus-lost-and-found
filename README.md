@@ -5,6 +5,7 @@ office admin manages items and reviews claims from the Admin Dashboard.
 
 - Frontend: Vite + React + Tailwind, deployed on Vercel
 - Backend: Supabase (Postgres, Auth, Storage)
+- Live: https://neu-campus-lost-and-found.vercel.app
 
 ## Admin
 
