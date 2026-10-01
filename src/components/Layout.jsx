@@ -82,7 +82,11 @@ export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { pathname, search } = useLocation()
 
-  useEffect(() => window.scrollTo(0, 0), [pathname, search])
+  // Braces matter: newer browsers make scrollTo return a Promise, and React would
+  // try to call that as the effect's cleanup and crash the page.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname, search])
 
   const navClass = ({ isActive }) =>
     `inline-flex items-center h-10 px-4 rounded-xl text-sm font-medium transition-colors ${
