@@ -1,10 +1,23 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Home, Search, MapPin, Package, User, Shield, LogOut, ChevronRight, Menu, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { Button } from './ui'
+import { Button, PageLoader } from './ui'
+import ErrorBoundary from './ErrorBoundary'
+import { countPendingClaims } from '../lib/api'
+
+const TITLES = {
+  '/Home': 'Home',
+  '/Browse': 'Browse Items',
+  '/ItemDetails': 'Item Details',
+  '/Contact': 'Office Info',
+  '/MyItems': 'My Items',
+  '/AdminDashboard': 'Admin Dashboard',
+  '/ReportItem': 'Report an Item',
+  '/Login': 'Sign In',
+}
 
 const NAV = [
   { name: 'Home', to: '/Home', icon: Home },
@@ -22,7 +35,16 @@ function Logo({ small }) {
   )
 }
 
-function UserMenu({ user, admin }) {
+function PendingBadge({ count }) {
+  if (!count) return null
+  return (
+    <span className="ml-auto mr-1 min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-white text-xs font-semibold flex items-center justify-center">
+      {count}
+    </span>
+  )
+}
+
+function UserMenu({ user, admin, pending }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   const navigate = useNavigate()
@@ -44,7 +66,10 @@ function UserMenu({ user, admin }) {
   return (
     <div className="relative" ref={ref}>
       <Button variant="outline" className="rounded-xl border-slate-200" onClick={() => setOpen((o) => !o)}>
-        <User className="w-4 h-4 sm:mr-2" />
+        <span className="relative">
+          <User className="w-4 h-4 sm:mr-2" />
+          {admin && pending > 0 && <span className="absolute -top-1 -right-1 sm:right-1 w-2 h-2 rounded-full bg-amber-500" />}
+        </span>
         <span className="hidden sm:inline max-w-[180px] truncate">{name || user.email}</span>
       </Button>
       {open && (
@@ -63,7 +88,7 @@ function UserMenu({ user, admin }) {
             <Link to="/AdminDashboard" className={item} onClick={() => setOpen(false)}>
               <Shield className="w-4 h-4 mr-2" />
               Admin Dashboard
-              <ChevronRight className="w-4 h-4 ml-auto text-slate-400" />
+              {pending ? <PendingBadge count={pending} /> : <ChevronRight className="w-4 h-4 ml-auto text-slate-400" />}
             </Link>
           )}
           <div className="-mx-1 my-1 h-px bg-slate-100" />
@@ -80,7 +105,18 @@ function UserMenu({ user, admin }) {
 export default function Layout() {
   const { user, admin } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [pending, setPending] = useState(0)
   const { pathname, search } = useLocation()
+
+  useEffect(() => {
+    document.title = TITLES[pathname] ? `${TITLES[pathname]} | Campus Lost & Found` : 'Campus Lost & Found'
+  }, [pathname])
+
+  // Refresh the admin's pending-claims badge on every page change.
+  useEffect(() => {
+    if (!admin) return
+    countPendingClaims().then(setPending).catch(() => {})
+  }, [admin, pathname])
 
   // Braces matter: newer browsers make scrollTo return a Promise, and React would
   // try to call that as the effect's cleanup and crash the page.
@@ -112,7 +148,7 @@ export default function Layout() {
             </div>
             <div className="flex items-center gap-3">
               {user ? (
-                <UserMenu user={user} admin={admin} />
+                <UserMenu user={user} admin={admin} pending={pending} />
               ) : (
                 <Link to="/Login">
                   <Button className="bg-teal-600 hover:bg-teal-700 rounded-xl">Sign In</Button>
@@ -154,6 +190,7 @@ export default function Layout() {
                   <NavLink to="/AdminDashboard" onClick={() => setMobileOpen(false)} className={(s) => `${navClass(s)} w-full`}>
                     <Shield className="w-4 h-4 mr-2" />
                     Admin Dashboard
+                    <PendingBadge count={pending} />
                   </NavLink>
                 )}
               </div>
@@ -163,7 +200,11 @@ export default function Layout() {
       </nav>
 
       <main className="pt-16 flex-1">
-        <Outlet />
+        <ErrorBoundary key={pathname}>
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       <footer className="bg-white border-t border-slate-100 py-12">

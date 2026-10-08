@@ -8,8 +8,8 @@
 -- sign in as this address without access to its inbox.
 create or replace function public.is_admin()
 returns boolean
-language sql stable
-as $$
+language sql stable set search_path = ''
+as $
   select coalesce(lower(auth.jwt() ->> 'email'), '') = '20234702@std.neu.edu.tr'
 $$;
 
@@ -77,22 +77,28 @@ drop policy if exists "admin deletes claims" on public.claims;
 create policy "admin deletes claims" on public.claims
   for delete to authenticated using (public.is_admin());
 
--- Public view: hides "Lost/Found By" and "Returned To" details unless the admin
--- has made them public. Runs as the view owner, so it bypasses the items RLS.
-create or replace view public.items_public as
-select
-  id, title, description, category, type, status, location, date, image_url,
-  contact_visibility, returned_visibility, created_at,
-  case when contact_visibility = 'public' then contact_name end as contact_name,
-  case when contact_visibility = 'public' then contact_email end as contact_email,
-  case when contact_visibility = 'public' then contact_phone end as contact_phone,
-  case when returned_visibility = 'public' then returned_to_name end as returned_to_name,
-  case when returned_visibility = 'public' then returned_to_email end as returned_to_email,
-  null::text as created_by
-from public.items;
-
-revoke all on public.items_public from anon, authenticated;
-grant select on public.items_public to anon, authenticated;
+-- Public item list: same shape as the items table, but "Lost/Found By" and
+-- "Returned To" details are blanked unless the admin made them public. A
+-- security-definer function (not a view) so Supabase's advisor stays clean.
+drop view if exists public.items_public;
+drop function if exists public.public_items();
+create function public.public_items()
+returns setof public.items
+language sql stable security definer set search_path = '' as $$
+  select i.id, i.title, i.description, i.category, i.type, i.status, i.location, i.date, i.image_url,
+    case when i.contact_visibility = 'public' then i.contact_name end,
+    case when i.contact_visibility = 'public' then i.contact_email end,
+    case when i.contact_visibility = 'public' then i.contact_phone end,
+    i.contact_visibility,
+    case when i.returned_visibility = 'public' then i.returned_to_name end,
+    case when i.returned_visibility = 'public' then i.returned_to_email end,
+    i.returned_visibility,
+    null::text,
+    i.created_at
+  from public.items i
+$$;
+revoke all on function public.public_items() from public;
+grant execute on function public.public_items() to anon, authenticated;
 
 -- ── Storage for item photos ──────────────────────────────────────────────────
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

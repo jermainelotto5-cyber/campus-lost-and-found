@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { lazy } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
@@ -9,11 +9,13 @@ import Home from './pages/Home'
 import Browse from './pages/Browse'
 import ItemDetails from './pages/ItemDetails'
 import Contact from './pages/Contact'
-import MyItems from './pages/MyItems'
-import AdminDashboard from './pages/AdminDashboard'
-import ReportItem from './pages/ReportItem'
-import Login from './pages/Login'
 import NotFound from './pages/NotFound'
+
+// Signed-in pages load on demand so visitors download less up front.
+const MyItems = lazy(() => import('./pages/MyItems'))
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
+const ReportItem = lazy(() => import('./pages/ReportItem'))
+const Login = lazy(() => import('./pages/Login'))
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

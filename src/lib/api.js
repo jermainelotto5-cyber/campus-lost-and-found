@@ -1,17 +1,17 @@
 import { supabase } from './supabase'
 
-// Everyone reads through the items_public view, which blanks "Lost/Found By" and
+// Everyone else reads through public_items(), which blanks "Lost/Found By" and
 // "Returned To" details unless an admin made them public. The admin reads the table.
-const source = (admin) => (admin ? 'items' : 'items_public')
+const itemsQuery = (admin) => (admin ? supabase.from('items').select('*') : supabase.rpc('public_items'))
 
 export async function listItems(admin = false) {
-  const { data, error } = await supabase.from(source(admin)).select('*').order('created_at', { ascending: false })
+  const { data, error } = await itemsQuery(admin).order('created_at', { ascending: false })
   if (error) throw error
   return data
 }
 
 export async function getItem(id, admin = false) {
-  const { data, error } = await supabase.from(source(admin)).select('*').eq('id', id).maybeSingle()
+  const { data, error } = await itemsQuery(admin).eq('id', id).maybeSingle()
   if (error) throw error
   return data
 }
@@ -43,6 +43,12 @@ export async function listClaims({ itemId, userId } = {}) {
   const { data, error } = await q
   if (error) throw error
   return data
+}
+
+export async function countPendingClaims() {
+  const { count, error } = await supabase.from('claims').select('id', { count: 'exact', head: true }).eq('status', 'pending')
+  if (error) throw error
+  return count
 }
 
 export async function createClaim(claim) {

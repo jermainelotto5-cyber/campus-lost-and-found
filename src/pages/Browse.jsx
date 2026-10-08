@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Search, SlidersHorizontal, X, Package } from 'lucide-react'
 import { Button, Input, Select, Spinner } from '../components/ui'
 import ItemCard from '../components/ItemCard'
+import LoadError from '../components/LoadError'
 import { listItems } from '../lib/api'
 import { CATEGORIES, CATEGORY_EMOJI } from '../lib/constants'
 
@@ -33,10 +34,17 @@ export default function Browse() {
   })
   const [showFilters, setShowFilters] = useState(filters.type !== 'all' || filters.status !== 'all')
   const [items, setItems] = useState(null)
+  const [failed, setFailed] = useState(false)
+
+  const load = useCallback(() => {
+    setFailed(false)
+    setItems(null)
+    listItems().then(setItems).catch(() => setFailed(true))
+  }, [])
 
   useEffect(() => {
-    listItems().then(setItems).catch(() => setItems([]))
-  }, [])
+    load()
+  }, [load])
 
   useEffect(() => {
     setFilters((f) => ({ ...f, type: params.get('type') || 'all', status: params.get('status') || 'all' }))
@@ -127,11 +135,15 @@ export default function Browse() {
           )}
         </div>
 
-        <p className="text-sm text-slate-500 mb-6">
-          Showing <span className="font-medium text-slate-900">{filtered.length}</span> items
-        </p>
+        {!failed && items !== null && (
+          <p className="text-sm text-slate-500 mb-6">
+            Showing <span className="font-medium text-slate-900">{filtered.length}</span> items
+          </p>
+        )}
 
-        {items === null ? (
+        {failed ? (
+          <LoadError onRetry={load} />
+        ) : items === null ? (
           <div className="flex items-center justify-center py-24">
             <Spinner />
           </div>

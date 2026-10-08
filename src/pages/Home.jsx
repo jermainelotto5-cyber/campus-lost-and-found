@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Package, Search, MapPin, CheckCircle, MessageSquare, Building2, ArrowRight } from 'lucide-react'
 import { Button } from '../components/ui'
 import ItemCard from '../components/ItemCard'
+import LoadError from '../components/LoadError'
 import { listItems } from '../lib/api'
 
 function StatCard({ icon: Icon, label, value, color, delay, to }) {
@@ -49,10 +50,16 @@ const STEPS = [
 
 export default function Home() {
   const [items, setItems] = useState([])
+  const [failed, setFailed] = useState(false)
+
+  const load = useCallback(() => {
+    setFailed(false)
+    listItems().then(setItems).catch(() => setFailed(true))
+  }, [])
 
   useEffect(() => {
-    listItems().then(setItems).catch(() => setItems([]))
-  }, [])
+    load()
+  }, [load])
 
   const stats = {
     total: items.length,
@@ -132,7 +139,9 @@ export default function Home() {
               </Button>
             </Link>
           </div>
-          {recent.length > 0 ? (
+          {failed ? (
+            <LoadError onRetry={load} />
+          ) : recent.length > 0 ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {recent.map((item, i) => (
                 <ItemCard key={item.id} item={item} index={i} />

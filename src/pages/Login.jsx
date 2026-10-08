@@ -6,6 +6,16 @@ import { Button, Card, Input, Label, Spinner } from '../components/ui'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 
+function friendlyAuthError(err) {
+  const msg = err?.message || ''
+  if (/invalid login credentials/i.test(msg)) return 'Wrong email or password. New here? Click "Sign up" below.'
+  if (/email not confirmed/i.test(msg)) return 'Please confirm your email first — check your inbox for the link.'
+  if (/already registered/i.test(msg)) return 'That email already has an account. Sign in instead.'
+  if (/failed to fetch|network/i.test(msg)) return "Can't reach the server. Check your connection and try again."
+  if (/rate limit/i.test(msg)) return 'Too many attempts. Please wait a few minutes and try again.'
+  return msg || 'Something went wrong. Please try again.'
+}
+
 export default function Login() {
   const [params] = useSearchParams()
   const next = params.get('next')?.startsWith('/') ? params.get('next') : '/Home'
@@ -52,7 +62,7 @@ export default function Login() {
         setNotice('If an account exists for that email, a reset link is on its way.')
       }
     } catch (err) {
-      toast.error(err.message)
+      toast.error(friendlyAuthError(err))
     } finally {
       setBusy(false)
     }
