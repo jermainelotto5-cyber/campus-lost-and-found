@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% import "_macros.html" as ui with context %}
+{% set new = mode == "signup" %}
+{% block title %}{{ "Sign Up" if new else "Sign In" }}{% endblock %}
+{% block content %}
+<form class="panel narrow" method="post">
+  <h1>{{ "Create your account" if new else "Sign in to CampusFind" }}</h1>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if new %}{{ ui.field("Full name", "name", request.form.name, required=True) }}{% endif %}
+  {{ ui.field("Email", "email", request.form.email, "email", True) }}
+  <label>Password *<input type="password" name="password" minlength="6" required autocomplete="{{ 'new-password' if new else 'current-password' }}"></label>
+  <button>{{ "Create Account" if new else "Sign In" }}</button>
+  {% if new %}<p>Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+  {% else %}<p>No account yet? <a href="{{ url_for('signup') }}">Sign up</a></p>{% endif %}
+  {% if demo %}<p class="small">Demo accounts: <b>student@example.com</b> / student-demo, or the admin email in config.py / admin-demo</p>{% endif %}
+</form>
+{% endblock %}

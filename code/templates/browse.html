@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% import "_macros.html" as ui with context %}
+{% block title %}Browse Items{% endblock %}
+{% block content %}
+<h1>Browse Items</h1>
+<form class="filters" method="get">
+  <input type="search" name="search" value="{{ filters.search }}" placeholder="Search items..." aria-label="Search items">
+  {{ ui.choose("type", ("lost", "found"), filters.type, "All Types") }}
+  {{ ui.choose("category", categories, filters.category, "All Categories") }}
+  {{ ui.choose("status", statuses, filters.status, "All Statuses") }}
+  <button>Search</button> <a href="{{ url_for('browse') }}">Clear</a>
+</form>
+<p>Showing <b>{{ items|length }}</b> items</p>
+<section class="grid">{% for item in items %}{{ ui.card(item) }}{% else %}<p>No items found. Try adjusting your filters or search terms.</p>{% endfor %}</section>
+{% endblock %}

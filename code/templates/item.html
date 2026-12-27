@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% import "_macros.html" as ui with context %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('browse') }}">← Back to Browse</a></p>
+<section class="details">
+  {{ ui.picture(item) }}
+  <div>
+    {{ ui.badge(item.type) }} {{ ui.badge(item.status) }}
+    <h1>{{ item.title }}</h1>
+    <p>{{ item.description or "No description provided" }}</p>
+    <div class="panel">
+      <p><b>Category:</b> {{ categories[item.category] }} {{ item.category|capitalize }}</p>
+      <p><b>Location:</b> {{ item.location }}</p>
+      <p><b>Date:</b> {{ item.date|nice_date }}</p>
+    </div>
+    {% if is_admin or item.contact_visibility == "public" %}
+    <div class="panel">
+      <h3>{{ "Lost By" if item.type == "lost" else "Found By" }}{% if item.contact_visibility != "public" %} 🔒 Admin only{% endif %}</h3>
+      <p>{{ [item.contact_name, item.contact_email, item.contact_phone]|select|join(" · ") or "No contact information provided" }}</p>
+    </div>
+    {% endif %}
+    {% if item.status == "returned" and (item.returned_to_name or item.returned_to_email) %}
+    <div class="panel"><h3>Returned To</h3><p>{{ [item.returned_to_name, item.returned_to_email]|select|join(" · ") }}</p></div>
+    {% endif %}
+    {% if my_claim %}
+      <p class="flash info">You already submitted a claim for this item. Status: <b>{{ my_claim.status }}</b>.</p>
+    {% elif item.status == "open" and not is_admin %}
+      <a class="button" href="{{ url_for('claim_item', item_id=item.id) }}">Claim This Item</a>
+    {% endif %}
+    {% if is_admin %}
+      <h3>Claims ({{ claims|length }})</h3>
+      {% for claim in claims %}<div class="panel">{{ ui.badge(claim.status) }} <b>{{ claim.claimant_email }}</b><p>{{ claim.message }}</p></div>{% endfor %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

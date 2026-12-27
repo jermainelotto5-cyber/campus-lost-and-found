@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% import "_macros.html" as ui with context %}
+{% block title %}Claim{% endblock %}
+{% block content %}
+<form class="panel narrow" method="post">
+  <h1>Claim: {{ item.title }}</h1>
+  <p>Give specific details only the owner would know. Once approved, visit the Lost &amp; Found Office to collect your item.</p>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Why is this your item? *<textarea name="message" rows="4" required>{{ form.message }}</textarea></label>
+  <label>Proof of ownership<textarea name="proof_description" rows="3">{{ form.proof_description }}</textarea></label>
+  {{ ui.field("Your email", "claimant_email", form.claimant_email or user.email, "email", True) }}
+  {{ ui.field("Your phone (optional)", "claimant_phone", form.claimant_phone, "tel") }}
+  <button>Submit Claim</button>
+</form>
+{% endblock %}

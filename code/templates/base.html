@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Home{% endblock %} | Campus Lost &amp; Found</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<nav>
+  <a class="brand" href="{{ url_for('home') }}">📦 CampusFind</a>
+  <a href="{{ url_for('home') }}">Home</a>
+  <a href="{{ url_for('browse') }}">Browse Items</a>
+  <a href="{{ url_for('office') }}">Office Info</a>
+  <span class="grow"></span>
+  {% if user %}
+    <a href="{{ url_for('my_claims') }}">My Claims</a>
+    {% if is_admin %}<a href="{{ url_for('admin') }}">Admin Dashboard</a>{% endif %}
+    <form method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="plain" title="{{ user.email }}">Sign Out</button>
+    </form>
+  {% else %}
+    <a class="button" href="{{ url_for('login') }}">Sign In</a>
+  {% endif %}
+</nav>
+{% if demo %}<p class="demo">Demo mode: made-up data, nothing is saved.</p>{% endif %}
+<main>
+  {% for kind, text in get_flashed_messages(with_categories=true) %}
+    <p class="flash {{ kind }}" role="status">{{ text }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer>CampusFind. Helping reunite items with their owners.</footer>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% import "_macros.html" as ui with context %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<h1>Admin Dashboard</h1>
+<section class="stats">
+  <div><b>{{ counts.total }}</b> Total Items</div><div><b>{{ counts.open }}</b> Open Items</div>
+  <div><b>{{ counts.pending }}</b> Pending Claims</div><div><b>{{ counts.returned }}</b> Returned</div>
+</section>
+<h2>Claims Review</h2>
+{% for claim in claims %}
+<div class="panel">
+  {{ ui.badge(claim.status) }} <b>{{ titles.get(claim.item_id, "Unknown item") }}</b>
+  <span class="small">{{ claim.claimant_email }} {{ claim.claimant_phone or "" }}</span>
+  <p>{{ claim.message }}</p>
+  {% if claim.proof_description %}<p><b>Proof:</b> {{ claim.proof_description }}</p>{% endif %}
+  {% if claim.status == "pending" %}
+  <form method="post" action="{{ url_for('decide_claim', claim_id=claim.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button name="decision" value="approved">Approve</button>
+    <button class="plain" name="decision" value="rejected">Reject</button>
+  </form>
+  {% endif %}
+</div>
+{% else %}<p>No claims yet.</p>{% endfor %}
+<h2>Items</h2>
+<form class="filters" method="get">
+  <input type="search" name="search" value="{{ search }}" placeholder="Search items..." aria-label="Search items"><button>Search</button>
+  <a class="button" href="{{ url_for('add_item') }}">+ Add Item</a>
+</form>
+<div class="scroll"><table>
+  <tr><th>Item</th><th>Type</th><th>Status</th><th>Location</th><th>Date</th><th></th></tr>
+  {% for item in items %}
+  <tr>
+    <td><a href="{{ url_for('item_details', item_id=item.id) }}">{{ categories[item.category] }} {{ item.title }}</a></td>
+    <td>{{ ui.badge(item.type) }}</td><td>{{ ui.badge(item.status) }}</td>
+    <td>{{ item.location }}</td><td>{{ item.date|nice_date }}</td>
+    <td class="actions"><a href="{{ url_for('edit_item', item_id=item.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('delete_item', item_id=item.id) }}" onsubmit="return confirm('Delete this item for good?')">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="plain">Delete</button></form></td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

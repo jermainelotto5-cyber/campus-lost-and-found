@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% import "_macros.html" as ui with context %}
+{% block title %}My Claims{% endblock %}
+{% block content %}
+<h1>My Claims</h1>
+{% for claim in claims %}
+<div class="panel">
+  {{ ui.badge(claim.status) }} <span class="small">{{ claim.created_at|nice_date }}</span>
+  <h3>Claim for: {{ titles.get(claim.item_id, "Removed item") }}</h3>
+  <p>{{ claim.message }}</p>
+  {% if claim.status == "approved" %}<p class="flash success">Approved. Visit the Lost &amp; Found Office with your student ID to collect it.</p>{% endif %}
+</div>
+{% else %}<p>No claims yet. When you claim an item, you can follow its status here.</p>{% endfor %}
+{% endblock %}

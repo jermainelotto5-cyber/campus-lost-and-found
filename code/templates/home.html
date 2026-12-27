@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% import "_macros.html" as ui with context %}
+{% block content %}
+<section class="hero">
+  <h1>Lost Something?<br><em>Check Our Office Collection</em></h1>
+  <p>Browse items collected by campus security, students and staff. Find your item online, then visit the Lost &amp; Found Office to claim it.</p>
+</section>
+<section class="stats">
+  <a href="{{ url_for('browse') }}"><b>{{ counts.total }}</b> Total Items</a>
+  <a href="{{ url_for('browse', type='lost') }}"><b>{{ counts.lost }}</b> Lost Items</a>
+  <a href="{{ url_for('browse', type='found') }}"><b>{{ counts.found }}</b> Found Items</a>
+  <a href="{{ url_for('browse', status='returned') }}"><b>{{ counts.returned }}</b> Returned</a>
+</section>
+<h2>How It Works</h2>
+<section class="grid">
+  <div class="panel"><h3>1. Browse</h3><p>Search through items collected by campus staff, students and security.</p></div>
+  <div class="panel"><h3>2. Claim</h3><p>Submit a claim online with proof of ownership details.</p></div>
+  <div class="panel"><h3>3. Collect</h3><p>Visit the Lost &amp; Found Office to verify and collect your item.</p></div>
+</section>
+<h2>Recent Items</h2>
+<section class="grid">{% for item in recent %}{{ ui.card(item) }}{% else %}<p>No items currently.</p>{% endfor %}</section>
+{% endblock %}
